@@ -1,15 +1,14 @@
-/* عالم المايك — لعبة امتحانات الإعلام | تصميم: أنس أبو سنينة */
-import { sceneSVG, TOPIC_SCENE } from './scenes.js?v=3';
-const OUTDOOR = ['village', 'school', 'police', 'fort', 'parliament', 'eco', 'tourism'];
-const SUBJ_SCENE = { spec: 'newsroom', digital: 'office' };
-let curScene = '';
-function setScene(name) { if (name === curScene) return; curScene = name; const sk = document.getElementById('sky'); sk.innerHTML = sceneSVG(name) + '<div class="veil"></div>'; if (OUTDOOR.includes(name)) for (let i = 0; i < 3; i++) { const c = document.createElement('div'); c.className = 'cloud'; c.style.top = (4 + Math.random() * 25) + '%'; c.style.animationDuration = (50 + Math.random() * 40) + 's'; c.style.animationDelay = (-Math.random() * 80) + 's'; c.style.transform = `scale(${.5 + Math.random() * .5})`; sk.appendChild(c); } }
-const tScene = (t) => TOPIC_SCENE[t.id] || 'village';
+/* عالم المايك — لعبة امتحانات الإعلام | تصميم: أنس أبو سنينة
+   الهوية: أحمر، أخضر، أزرق، أبيض + وضع داكن، ومشاهد ثلاثية الأبعاد متحركة */
+import { mount, unmount, thumb, TOPIC_SCENE } from './world3d.js?v=5';
 const CFG = window.APP_CONFIG || {};
 const FB_ON = !!(CFG.firebase && CFG.firebase.apiKey);
 const ADMINS = (CFG.adminEmails || []).map(e => e.trim().toLowerCase());
 const $app = document.getElementById('app');
-const S = { user: null, content: null, fb: null, sound: true, team: null };
+const S = { user: null, content: null, fb: null, sound: true };
+const SUBJ_SCENE = { spec: 'newsroom', digital: 'office' };
+const tScene = (t) => TOPIC_SCENE[t.id] || 'village';
+const DIFF = { 1: { n: 'سهل', c: 'e', time: 1.5, hearts: 5, d: 'وقت أطول و5 قلوب' }, 2: { n: 'متوسط', c: 'm', time: 1, hearts: 3, d: 'وقت عادي و3 قلوب' }, 3: { n: 'صعب', c: 'h', time: .65, hearts: 2, d: 'وقت أقصر وقلبان' } };
 
 /* ---------------- أدوات ---------------- */
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,58 +24,12 @@ const LV_PTS = { 1: 200, 2: 400, 3: 600 };
 const TYPE_NAME = { mcq: 'اختر الإجابة الأقرب', list: 'اذكر / عدد', essay: 'اشرح / ناقش / قيم', fix: 'اكتشف الأخطاء', write: 'أعد الكتابة / اكتب الخبر' };
 const TYPE_TIME = { mcq: 60, list: 150, essay: 300, fix: 180, write: 420 };
 
-/* ---------------- رسومات بكسل ---------------- */
-function pixelSVG(map, pal, size) {
-  const rows = map.trim().split('\n').map(r => r.trim()); const w = rows[0].length, hgt = rows.length; let r = '';
-  rows.forEach((row, y) => [...row].forEach((c, x) => { if (pal[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[c]}"/>`; }));
-  return `<svg viewBox="0 0 ${w} ${hgt}" ${size ? `width="${size}" height="${size}"` : ''} shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
-}
-const MASCOT = pixelSVG(`
-....kkkkkk....
-...kggggggk...
-..kgwgggggyk..
-..kgggggggyk..
-..kgkkggkkyk..
-..kgkwggkwyk..
-..kgggggggyk..
-..kggrrrrgyk..
-..kgggggggyk..
-...kggggggk...
-....kkkkkk....
-......kk......
-...kkkkkkkk...
-..kbbbbbbbbk..
-..kbbwbbwbbk..
-..kbbbbbbbbk..
-...kk....kk...
-...kk....kk...
-..kkkk..kkkk..`, { k: '#111', g: '#f8b800', y: '#c98a00', w: '#fff', r: '#e4572e', b: '#2e86de' });
-const SAGE = pixelSVG(`
-....kkkkkk....
-...kwwwwwwk...
-..kwwwwwwwwk..
-..kssssssssk..
-..kskkssskks..
-..kssssssssk..
-..kwwssssswwk.
-..kwwwrrrwwwk.
-..kwwwwwwwwwk.
-...kwwwwwwk...
-..kppppppppk..
-.kppppppppppk.
-.kppkppppkppk.
-.kpppppppppbk.
-..kppppppppbk.
-..kk..kk...bk.`, { k: '#111', w: '#eee', s: '#f1c27d', r: '#b03a2e', p: '#6c3483', b: '#7b4a12' });
-const COIN = pixelSVG(`
-..kkkk..
-.kyyyyk.
-kyywyyyk
-kyywyyyk
-kyywyyyk
-kyywyyyk
-.kyyyyk.
-..kkkk..`, { k: '#111', y: '#f8b800', w: '#fff3a0' });
+
+/* ---------------- السمة: فاتح / داكن ---------------- */
+function applyTheme(t) { document.documentElement.dataset.theme = t; store.set('amk:theme', t); const b = document.getElementById('thbtn'); if (b) b.textContent = t === 'dark' ? '☀️' : '🌙'; }
+applyTheme(store.get('amk:theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+(function bg() { const sk = document.getElementById('sky'); sk.innerHTML = '<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>'; })();
+const getDiff = () => store.get('amk:diff', 2);
 
 /* ---------------- الأصوات ---------------- */
 let actx;
@@ -87,13 +40,11 @@ function beep(notes, type = 'square', dur = 0.09, vol = 0.06) {
   } catch (e) {}
 }
 const SFX = { coin: () => beep([988, 1319], 'square', .08), bad: () => beep([392, 330, 262], 'sawtooth', .14, .05), jump: () => beep([523, 784], 'square', .06), up: () => beep([523, 659, 784, 1047, 1319], 'square', .07), tick: () => beep([1200], 'triangle', .03, .03) };
+
 function coinFx(x, y, pts) {
-  const c = document.createElement('div'); c.className = 'coinfx'; c.innerHTML = COIN; c.style.left = (x - 13) + 'px'; c.style.top = (y - 13) + 'px'; document.body.appendChild(c); setTimeout(() => c.remove(), 900);
+  for (let i = 0; i < 3; i++) { const c = document.createElement('div'); c.className = 'coinfx'; c.style.left = (x - 14 + (i - 1) * 26) + 'px'; c.style.top = (y - 14) + 'px'; c.style.animationDelay = (i * .08) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 1200); }
   if (pts) { const b = document.createElement('div'); b.className = 'score-burst'; b.textContent = '+' + pts; b.style.left = (x - 30) + 'px'; b.style.top = (y - 40) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 1200); }
 }
-
-/* ---------------- الخلفية ---------------- */
-
 
 /* ---------------- فك تشفير المحتوى ---------------- */
 async function decryptContent(pass) {
@@ -115,6 +66,7 @@ async function fbInit() {
 }
 const isAdminEmail = (e) => ADMINS.includes(String(e || '').toLowerCase());
 
+
 /* ---------------- التقدم ---------------- */
 const progKey = () => 'amk:prog:' + (S.user?.uid || 'guest');
 function prog() { return store.get(progKey(), { coins: 0, xp: 0, ans: {}, best: {} }); }
@@ -122,29 +74,34 @@ function saveProg(p) { store.set(progKey(), p); hud(); if (FB_ON && S.fb && S.us
 function addReward(qid, ok, pts) { const p = prog(); const prev = p.ans[qid]; p.ans[qid] = { ok, t: Date.now() }; if (ok) { p.coins += Math.round(pts / 100); p.xp += pts; } saveProg(p); return !prev; }
 function subjProgress(sub) { const p = prog(); let tot = 0, ok = 0; sub.topics.forEach(t => t.questions.forEach((q, i) => { tot++; if (p.ans[`${sub.id}:${t.id}:${i}`]?.ok) ok++; })); return { tot, ok, pct: tot ? Math.round(ok * 100 / tot) : 0 }; }
 
+
 /* ---------------- إطار الصفحة ---------------- */
 function frame(inner, opts = {}) {
-  setScene(opts.scene || 'village');
-  const p = prog();
+  unmount(); const p = prog();
   $app.innerHTML = `
   <header class="topbar">
-    <div class="brand" data-go="#/home">${MASCOT}<span>${h(CFG.appName || 'عالم المايك')}</span></div>
+    <div class="brand" data-go="#/home"><span class="logo"><i>🎙️</i></span><b>${h(CFG.appName || 'عالم المايك')}</b></div>
     <div class="hud">
-      ${S.user ? `<span class="pill">${COIN.replace('<svg', '<svg class="coin"')} <b id="hcoins">${p.coins}</b></span><span class="pill">⭐ <b id="hxp">${p.xp}</b></span>` : ''}
+      ${S.user ? `<span class="pill"><span class="coin3d"></span><b id="hcoins">${p.coins}</b></span><span class="pill">⭐ <b id="hxp">${p.xp}</b></span>` : ''}
+      <button class="iconbtn" id="thbtn" title="الوضع الداكن">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
       <button class="iconbtn" id="sndbtn" title="الصوت">${S.sound ? '🔊' : '🔇'}</button>
-      ${S.user?.isAdmin ? '<button class="iconbtn" data-go="#/admin" title="لوحة الموافقات">🛡️</button>' : ''}
+      ${S.user?.isAdmin ? '<button class="iconbtn" data-go="#/admin" title="لوحة المصمم">🛡️</button>' : ''}
       ${S.user ? '<button class="iconbtn" id="outbtn" title="خروج">🚪</button>' : ''}
     </div>
   </header>
-  ${!FB_ON && S.user ? '<div class="banner">🧪 وضع المعاينة: الموقع لم يربط بعد بـ Firebase، فالحسابات والموافقة والتحقق من البريد غير مفعلة. راجع ملف «خطوات النشر».</div>' : ''}
+  ${!FB_ON && S.user ? '<div class="banner">🧪 وضع المعاينة على هذا الجهاز.</div>' : ''}
   ${inner}
-  <div class="footwrap"><div class="footer">🎮 تصميم اللعبة: ${h(CFG.designer || 'أنس أبو سنينة')} · الوصول بموافقة المصمم</div></div>`;
+  <div class="footer">🎮 تصميم اللعبة: ${h(CFG.designer || 'أنس أبو سنينة')}</div>`;
   $app.querySelectorAll('[data-go]').forEach(el => el.onclick = (e) => { e.stopPropagation(); SFX.jump(); location.hash = el.dataset.go; });
-  const sb = document.getElementById('sndbtn'); if (sb) sb.onclick = () => { S.sound = !S.sound; store.set('amk:snd', S.sound); sb.textContent = S.sound ? '🔊' : '🔇'; };
+  const sb = document.getElementById('sndbtn'); sb.onclick = () => { S.sound = !S.sound; store.set('amk:snd', S.sound); sb.textContent = S.sound ? '🔊' : '🔇'; };
+  document.getElementById('thbtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   const ob = document.getElementById('outbtn'); if (ob) ob.onclick = logout;
   window.scrollTo(0, 0);
+  if (opts.scene && opts.stage) mount(document.getElementById(opts.stage), opts.scene, opts);
 }
 function hud() { const p = prog(); const c = document.getElementById('hcoins'), x = document.getElementById('hxp'); if (c) c.textContent = p.coins; if (x) x.textContent = p.xp; }
+const ICONS = { book: '📚', school: '🏫', atom: '⚛️', shield: '🛡️', flag: '🎖️', dome: '🏛️', leaf: '🌿', plane: '✈️', abc: '🔤', hash: '🔢', quill: '🪶', check: '✅', screen: '💻', bug: '🐞', target: '🎯', bolt: '⚡', edit: '📝', mic: '🎙️', pen: '✍️' };
+const icon = (k) => ICONS[k] || '⭐';
 
 /* ---------------- شاشات الدخول ---------------- */
 function authScreen(mode = 'login', msg = '') {
@@ -152,27 +109,26 @@ function authScreen(mode = 'login', msg = '') {
   frame(`
   <section class="hero">
     <div>
-      <h1 class="title-3d">عالم<br>المايك</h1>
-      <p class="sub">لعبة امتحانات ومراجعة على طريقة لوحات الأسئلة وألعاب المغامرة: «الإعلام المتخصص» و«الكتابة للإعلام الرقمي»</p>
+      <h1 class="title3d">عالم المايك</h1>
+      <p class="sub">لعبة امتحانات ومراجعة تفاعلية لمادتي «الإعلام المتخصص» و«الكتابة للإعلام الرقمي»</p>
       <span class="credit">🎮 مصمم اللعبة: ${h(CFG.designer)}</span>
-      <div class="panel" style="margin-top:16px">
+      <div class="panel glass" style="margin-top:18px">
         ${FB_ON ? `
-        <div class="tabs"><button class="tab ${mode === 'login' ? 'on' : ''}" data-m="login">تسجيل الدخول</button><button class="tab ${mode === 'signup' ? 'on' : ''}" data-m="signup">حساب جديد</button></div>
+        <div class="seg"><button class="${mode === 'login' ? 'on' : ''}" data-m="login">تسجيل الدخول</button><button class="${mode === 'signup' ? 'on' : ''}" data-m="signup">حساب جديد</button></div>
         <form class="form" id="authf">
           ${mode === 'signup' ? '<label>الاسم الكامل<input class="input" name="name" required minlength="3" autocomplete="name"></label>' : ''}
           <label>البريد الإلكتروني<input class="input" name="email" type="email" required autocomplete="email" dir="ltr"></label>
           <label>كلمة المرور<input class="input" name="pass" type="password" required minlength="6" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" dir="ltr"></label>
-          <button class="btn green" type="submit">${mode === 'signup' ? '🍄 إنشاء الحساب' : '▶ ابدأ اللعب'}</button>
-          ${mode === 'login' ? '<button class="btn ghost small" type="button" id="forgot">نسيت كلمة المرور؟</button>' : '<p class="msg info">بعد إنشاء الحساب يصلك رابط تحقق على بريدك، ثم ينتظر حسابك موافقة المصمم.</p>'}
+          <button class="btn ${mode === 'signup' ? 'green' : 'blue'}" type="submit">${mode === 'signup' ? '✨ إنشاء الحساب' : '▶ ابدأ اللعب'}</button>
+          ${mode === 'login' ? '<button class="btn ghost small" type="button" id="forgot">نسيت كلمة المرور؟</button>' : '<p class="msg info">بعد إنشاء الحساب يصلك رابط تأكيد على بريدك، اضغطه ثم ادخل مباشرة.</p>'}
         </form>` : `
-        <h2>🧪 دخول المعاينة</h2>
-        <p>الموقع لم يربط بعد بخدمة الحسابات. أدخل «رمز المحتوى» الذي سلمه لك Claude مع الموقع لتجربته على هذا الجهاز.</p>
-        <form class="form" id="prevf"><input class="input" name="pass" placeholder="رمز المحتوى" dir="ltr" required><button class="btn green" type="submit">▶ دخول المعاينة</button></form>`}
+        <h2>🧪 دخول المعاينة</h2><p>أدخل «رمز المحتوى» لتجربة اللعبة على هذا الجهاز.</p>
+        <form class="form" id="prevf"><input class="input" name="pass" placeholder="رمز المحتوى" dir="ltr" required><button class="btn green" type="submit">▶ دخول</button></form>`}
         <div id="amsg">${msg}</div>
       </div>
     </div>
-    <div>${MASCOT.replace('<svg', '<svg class="mascot"')}</div>
-  </section>`);
+    <div class="stage3d hero" id="hero3d"></div>
+  </section>`, { scene: 'village', stage: 'hero3d', sway: .6 });
   $app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => authScreen(b.dataset.m));
   const am = (t, c = 'err') => document.getElementById('amsg').innerHTML = `<div class="msg ${c}">${t}</div>`;
   const pf = document.getElementById('prevf');
@@ -187,8 +143,9 @@ function authScreen(mode = 'login', msg = '') {
       if (mode === 'signup') {
         const cred = await A.createUserWithEmailAndPassword(auth, em, pw);
         await A.updateProfile(cred.user, { displayName: f.name.value.trim() });
-        await F.setDoc(F.doc(db, 'users', cred.user.uid), { name: f.name.value.trim(), email: em.toLowerCase(), approved: false, createdAt: F.serverTimestamp() });
+        try { await F.setDoc(F.doc(db, 'users', cred.user.uid), { name: f.name.value.trim(), email: em.toLowerCase(), createdAt: F.serverTimestamp() }, { merge: true }); } catch (e2) {}
         await A.sendEmailVerification(cred.user);
+        waitScreen(cred.user);
       } else await A.signInWithEmailAndPassword(auth, em, pw);
     } catch (err) { am(fbErr(err)); btn.disabled = false; SFX.bad(); }
   };
@@ -197,56 +154,47 @@ function fbErr(e) {
   const c = e?.code || ''; const m = { 'auth/email-already-in-use': 'هذا البريد مسجل مسبقا، سجل الدخول.', 'auth/invalid-email': 'البريد غير صحيح.', 'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل).', 'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة.', 'auth/wrong-password': 'كلمة المرور غير صحيحة.', 'auth/user-not-found': 'لا يوجد حساب بهذا البريد.', 'auth/too-many-requests': 'محاولات كثيرة، انتظر قليلا ثم حاول.', 'auth/network-request-failed': 'تحقق من اتصال الإنترنت.' };
   return m[c] || ('حدث خطأ: ' + (e?.message || c));
 }
-function waitScreen(kind, user) {
-  const verify = kind === 'verify';
-  frame(`<div class="panel center" style="max-width:620px;margin:40px auto">
-    <div style="font-size:64px">${verify ? '📧' : '⏳'}</div>
-    <h2>${verify ? 'أكد بريدك الإلكتروني' : 'حسابك بانتظار موافقة المصمم'}</h2>
-    <p>${verify ? `أرسلنا رابط التحقق إلى <b dir="ltr">${h(user.email)}</b>. افتح بريدك (وتفقد مجلد الرسائل غير المرغوب فيها) واضغط الرابط، ثم ارجع هنا.` : `مرحبا ${h(user.displayName || '')}، تم تأكيد بريدك. الوصول إلى اللعبة يتم بموافقة ${h(CFG.designer)}. ستتمكن من الدخول فور الموافقة.`}</p>
-    <div class="row" style="justify-content:center">
-      <button class="btn green" id="recheck">🔄 تحققت، تابع</button>
-      ${verify ? '<button class="btn ghost" id="resend">إعادة إرسال الرابط</button>' : ''}
-      <button class="btn dark" id="out2">خروج</button>
-    </div><div id="wmsg"></div></div>`);
-  document.getElementById('recheck').onclick = async () => { await S.fb.A.reload(S.fb.auth.currentUser); afterLogin(S.fb.auth.currentUser); };
-  const rs = document.getElementById('resend'); if (rs) rs.onclick = async () => { try { await S.fb.A.sendEmailVerification(S.fb.auth.currentUser); document.getElementById('wmsg').innerHTML = '<div class="msg ok">تم إرسال الرابط مجددا.</div>'; } catch (e) { document.getElementById('wmsg').innerHTML = `<div class="msg err">${fbErr(e)}</div>`; } };
+function waitScreen(user) {
+  frame(`<div class="panel center" style="max-width:620px;margin:30px auto">
+    <div style="font-size:64px">📧</div><h2>أكد بريدك الإلكتروني</h2>
+    <p>أرسلنا رابط التأكيد إلى <b dir="ltr">${h(user.email)}</b>. افتح بريدك (وتفقد الرسائل غير المرغوب فيها) واضغط الرابط، ثم ارجع واضغط الزر.</p>
+    <div class="row" style="justify-content:center"><button class="btn green" id="recheck">🔄 أكدت بريدي، ادخل</button><button class="btn ghost" id="resend">إعادة إرسال الرابط</button><button class="btn ghost" id="out2">خروج</button></div><div id="wmsg"></div></div>`);
+  const wm = (t, c) => document.getElementById('wmsg').innerHTML = `<div class="msg ${c}">${t}</div>`;
+  document.getElementById('recheck').onclick = async () => { const u = S.fb.auth.currentUser; if (!u) return authScreen(); await S.fb.A.reload(u); if (!u.emailVerified) { wm('لم يتأكد البريد بعد. اضغط الرابط في الرسالة أولا.', 'err'); SFX.bad(); return; } afterLogin(u); };
+  document.getElementById('resend').onclick = async () => { try { await S.fb.A.sendEmailVerification(S.fb.auth.currentUser); wm('تم إرسال الرابط مجددا.', 'ok'); } catch (e) { wm(fbErr(e), 'err'); } };
   document.getElementById('out2').onclick = logout;
 }
 async function afterLogin(u) {
   if (!u) { S.user = null; S.content = null; authScreen(); return; }
   const { F, db } = S.fb;
-  if (!u.emailVerified) return waitScreen('verify', u);
+  if (!u.emailVerified) { try { await S.fb.A.reload(u); } catch (e) {} if (!u.emailVerified) return waitScreen(u); }
+  frame('<div class="panel center" style="max-width:520px;margin:40px auto"><h2>⏳ جار تجهيز اللعبة...</h2></div>');
+  try { await u.getIdToken(true); } catch (e) {}
   const admin = isAdminEmail(u.email);
-  const ref = F.doc(db, 'users', u.uid); let snap;
-  try { snap = await F.getDoc(ref); } catch (e) { return frame(`<div class="panel">تعذر الوصول إلى قاعدة البيانات. تأكد من قواعد Firestore. (${h(e.message)})</div>`); }
-  if (!snap.exists()) { await F.setDoc(ref, { name: u.displayName || '', email: (u.email || '').toLowerCase(), approved: false, createdAt: F.serverTimestamp() }); snap = await F.getDoc(ref); }
-  let d = snap.data();
-  if (admin && !d.approved) { await F.updateDoc(ref, { approved: true }); d.approved = true; }
-  if (!d.approved) return waitScreen('pending', u);
+  const ref = F.doc(db, 'users', u.uid); let d = {};
+  try { const snap = await F.getDoc(ref); if (!snap.exists()) await F.setDoc(ref, { name: u.displayName || '', email: (u.email || '').toLowerCase(), createdAt: F.serverTimestamp() }); else d = snap.data(); } catch (e) {}
+  if (d.blocked && !admin) return frame('<div class="panel center" style="max-width:520px;margin:40px auto"><h2>⛔ تم إيقاف هذا الحساب</h2><p>تواصل مع مصمم اللعبة.</p></div>');
   S.user = { uid: u.uid, name: d.name || u.displayName || '', email: u.email, isAdmin: admin };
   if (!S.content) {
     try { const ks = await F.getDoc(F.doc(db, 'secrets', 'content')); const pass = ks.exists() ? ks.data().key : null; if (!pass) throw new Error('nokey'); S.content = await decryptContent(pass); }
-    catch (e) { if (admin) { location.hash = '#/admin'; route(); toast('ضع «رمز المحتوى» في لوحة الإدارة أولا'); return; } return frame('<div class="panel center"><h2>⚙️ المحتوى غير مفعل بعد</h2><p>لم يضع المصمم رمز المحتوى بعد. حاول لاحقا.</p></div>'); }
+    catch (e) { return frame(`<div class="panel center" style="max-width:560px;margin:30px auto"><h2>⚠️ تعذر تحميل المحتوى</h2><p>${h(e.code || e.message)}</p><button class="btn blue" id="retry">🔄 حاول مجددا</button></div>`), document.getElementById('retry').onclick = () => afterLogin(S.fb.auth.currentUser); }
   }
   route();
 }
 async function logout() { stopSpeech(); if (FB_ON && S.fb) await S.fb.A.signOut(S.fb.auth); store.set('amk:pv', null); S.user = null; S.content = null; location.hash = '#/'; authScreen(); }
 
-/* ---------------- لوحة الإدارة ---------------- */
+/* ---------------- لوحة المصمم ---------------- */
 async function adminScreen() {
   if (!S.user?.isAdmin) return route('#/home');
-  frame(`<div class="panel"><h2>🛡️ لوحة المصمم: الموافقة على الطلاب</h2><div id="plist">جار التحميل...</div></div>
-    <div class="panel"><h2>🔑 رمز المحتوى</h2><p>يحفظ مرة واحدة. يقرؤه فقط الطلاب الموافق عليهم لفتح الأسئلة والشروح.</p>
-    <form class="row" id="keyf"><input class="input" name="k" dir="ltr" placeholder="رمز المحتوى" style="flex:1;min-width:220px"><button class="btn">حفظ</button></form><div id="kmsg"></div></div>`);
+  frame(`<div class="panel"><h2>🛡️ لوحة المصمم: الطلاب ونقاطهم</h2><p class="sub">الدخول مفتوح لكل من يؤكد بريده. يمكنك إيقاف أي حساب.</p><div id="plist">جار التحميل...</div></div>`);
   const { F, db } = S.fb;
-  document.getElementById('keyf').onsubmit = async (e) => { e.preventDefault(); const k = e.target.k.value.trim(); try { await decryptContent(k); await F.setDoc(F.doc(db, 'secrets', 'content'), { key: k }); document.getElementById('kmsg').innerHTML = '<div class="msg ok">تم الحفظ والتحقق ✓</div>'; S.content = null; afterLogin(S.fb.auth.currentUser); } catch (err) { document.getElementById('kmsg').innerHTML = `<div class="msg err">الرمز غير صحيح أو لا توجد صلاحية (${h(err.code || err.message)})</div>`; } };
   async function load() {
     const qs = await F.getDocs(F.collection(db, 'users')); const rows = []; qs.forEach(d => rows.push({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => (a.approved - b.approved));
+    rows.sort((a, b) => (b.progress?.xp || 0) - (a.progress?.xp || 0));
     const el = document.getElementById('plist');
-    el.innerHTML = rows.length ? rows.map(r => `<div class="admin-row"><div><b>${h(r.name || '—')}</b> <span dir="ltr">${h(r.email)}</span><br><small>${r.approved ? '✅ موافق عليه' : (r.rejected ? '⛔ مرفوض' : '⏳ بانتظار الموافقة')} ${r.progress ? `· ⭐ ${r.progress.xp} · أجاب عن ${r.progress.answered} سؤال` : ''}</small></div>
-      <div class="row">${r.approved ? `<button class="btn red small" data-a="revoke" data-id="${r.id}">إلغاء الوصول</button>` : `<button class="btn green small" data-a="ok" data-id="${r.id}">موافقة</button><button class="btn red small" data-a="no" data-id="${r.id}">رفض</button>`}</div></div>`).join('') : '<p>لا يوجد مستخدمون بعد.</p>';
-    el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; await F.updateDoc(F.doc(db, 'users', b.dataset.id), { approved: a === 'ok', rejected: a !== 'ok' }); SFX.coin(); load(); });
+    el.innerHTML = rows.length ? rows.map((r, i) => `<div class="admin-row"><div><b>${i + 1}. ${h(r.name || '—')}</b> <span dir="ltr">${h(r.email)}</span><br><small>${r.blocked ? '⛔ موقوف' : '✅ فعال'} ${r.progress ? `· ⭐ ${r.progress.xp} · أجاب عن ${r.progress.answered} سؤالا` : ''}</small></div>
+      <button class="btn small ${r.blocked ? 'green' : 'red'}" data-id="${r.id}" data-b="${r.blocked ? 0 : 1}">${r.blocked ? 'تفعيل' : 'إيقاف'}</button></div>`).join('') : '<p>لا يوجد طلاب بعد.</p>';
+    el.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { await F.updateDoc(F.doc(db, 'users', b.dataset.id), { blocked: b.dataset.b === '1' }); SFX.coin(); load(); });
   }
   load().catch(e => { document.getElementById('plist').innerHTML = `<div class="msg err">${h(e.message)}</div>`; });
 }
@@ -254,76 +202,87 @@ async function adminScreen() {
 /* ---------------- الرئيسية ---------------- */
 function homeScreen() {
   const subs = S.content.subjects;
-  frame(`<div class="hero-home"><h1 class="title-3d">عالم<br>المايك</h1><p class="sub">أهلا ${h(S.user.name || '')} 👋 اختر المادة وابدأ المغامرة</p></div><br>
-  <div class="planks">${subs.map((s, i) => { const pr = subjProgress(s); return `<div class="plank ${i ? 'green' : 'teal'}" data-go="#/s/${s.id}/exam">${s.id === 'spec' ? '🎙️' : '✍️'} ${h(s.name)} <small style="font-size:13px">(${pr.pct}%)</small></div>`; }).join('')}
-    <div class="plank orange" data-go="#/s/spec/learn">📖 شرح الإعلام المتخصص</div>
-    <div class="plank red" data-go="#/s/digital/learn">📖 شرح الكتابة الرقمية</div>
+  frame(`<section class="hero">
+    <div><h1 class="title3d">عالم المايك</h1><p class="sub">أهلا ${h(S.user.name || '')} 👋 اختر المادة وابدأ التحدي</p><span class="credit">🎮 تصميم: ${h(CFG.designer)}</span></div>
+    <div class="stage3d hero" id="hero3d"></div></section><br>
+  <div class="menu3d">
+    ${subs.map((s, i) => { const pr = subjProgress(s); return `<div class="card3d ${i ? 'green' : 'red'}" data-go="#/s/${s.id}/exam"><span class="orb">${s.id === 'spec' ? '🎙️' : '✍️'}</span><small>🎮 الامتحانات</small><h3>${h(s.name)}</h3><p>${pr.tot} سؤالا · أتقنت ${pr.pct}%</p></div>`; }).join('')}
+    ${subs.map(s => `<div class="card3d blue" data-go="#/s/${s.id}/learn"><span class="orb">📖</span><small>🎧 الشرح</small><h3>شرح ${h(s.short)}</h3><p>حكاية صوتية ومشاهد متحركة</p></div>`).join('')}
   </div>
-  <div class="panel" style="max-width:560px;margin:22px auto 0"><div class="row" style="justify-content:space-around">${subs.map(s => { const pr = subjProgress(s); return `<div style="flex:1;min-width:200px"><b>${h(s.short)}</b><div class="progress"><i style="width:${pr.pct}%"></i></div><small>أتقنت ${pr.ok} من ${pr.tot} سؤالا</small></div>`; }).join('')}</div></div>`, { scene: 'village' });
+  <div class="panel" style="margin-top:20px"><div class="row" style="justify-content:space-around">${subs.map(s => { const pr = subjProgress(s); return `<div style="flex:1;min-width:220px"><b>${h(s.short)}</b><div class="progress"><i style="width:${pr.pct}%"></i></div><small class="sub" style="font-size:13px">أتقنت ${pr.ok} من ${pr.tot}</small></div>`; }).join('')}</div></div>`, { scene: 'village', stage: 'hero3d', sway: .6 });
 }
 
 /* ---------------- صفحة المادة ---------------- */
 function subjScreen(sid, tab) {
   const s = S.content.subjects.find(x => x.id === sid); if (!s) return route('#/home');
   tab = tab || 'exam';
-  frame(`<div class="center"><h1 class="title-3d small">${h(s.name)}</h1></div>
-    <div class="tabs" style="margin:14px 0 18px;gap:14px"><div class="plank green ${tab === 'exam' ? 'on' : ''}" data-go="#/s/${sid}/exam">🎮 خانة الامتحانات</div><div class="plank orange ${tab === 'learn' ? 'on' : ''}" data-go="#/s/${sid}/learn">📖 خانة الشرح</div><div class="plank wood small" data-go="#/home" style="flex:0 0 auto">↩</div></div>
-    <div id="sbody"></div>`, { scene: SUBJ_SCENE[sid] });
+  frame(`<div class="center"><h1 class="title3d sm solid">${h(s.name)}</h1></div>
+    <div class="seg" style="max-width:640px;margin:14px auto 20px"><button class="${tab === 'exam' ? 'on' : ''}" data-go="#/s/${sid}/exam">🎮 الامتحانات</button><button class="${tab === 'learn' ? 'on' : ''}" data-go="#/s/${sid}/learn">📖 الشرح</button><button data-go="#/home">🏠 الرئيسية</button></div>
+    <div id="sbody"></div>`);
   const b = document.getElementById('sbody');
   if (tab === 'exam') {
-    b.innerHTML = `<div class="map">${s.levels.map(l => `<div class="world ${l.open ? '' : 'locked'}" data-l="${l.id}"><span class="flagw">${l.open ? '🚩' : '🔒'}</span><div class="plank ${l.open ? 'teal' : 'wood'} small">${h(l.world)}: ${h(l.name)}</div><div class="post"></div>${l.open ? '' : '<small style="color:#fff;text-shadow:2px 2px 0 #000">يفتح لاحقا</small>'}</div>`).join('')}</div><div id="lvl"></div>`;
-    b.querySelectorAll('.world').forEach(w => w.onclick = () => { const l = s.levels.find(x => x.id === w.dataset.l); if (!l.open) { SFX.bad(); toast('مستوى النهائي يفتح بعد إضافة مادته'); return; } SFX.jump(); levelMenu(s, l); });
+    b.innerHTML = `<div class="levels">${s.levels.map(l => `<div class="card3d lvl ${l.open ? 'blue' : 'white locked'}" data-l="${l.id}"><span class="orb">${l.open ? '🏁' : '🔒'}</span><small>${h(l.world)}</small><h3>${h(l.name)}</h3><p>${l.open ? 'مفتوح الآن' : 'يفتح لاحقا'}</p></div>`).join('')}</div><div id="lvl"></div>`;
+    b.querySelectorAll('.lvl').forEach(w => w.onclick = () => { const l = s.levels.find(x => x.id === w.dataset.l); if (!l.open) { SFX.bad(); toast('مستوى النهائي يفتح بعد إضافة مادته'); return; } SFX.jump(); levelMenu(s, l); });
     levelMenu(s, s.levels[0]);
   } else learnList(s, b);
 }
+function diffPicker(el, onChange) {
+  const d = getDiff();
+  el.innerHTML = `<h2 class="center" style="margin:4px 0 6px">اختر مستوى الصعوبة</h2><div class="diff">${[1, 2, 3].map(k => `<button class="${DIFF[k].c} ${d === k ? 'on' : ''}" data-d="${k}">${['🟢', '🔵', '🔴'][k - 1]} ${DIFF[k].n}<small>${DIFF[k].d}</small></button>`).join('')}</div>`;
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { store.set('amk:diff', +b.dataset.d); SFX.jump(); diffPicker(el, onChange); onChange && onChange(); });
+}
 function levelMenu(s, l) {
   const el = document.getElementById('lvl');
-  el.innerHTML = `<div class="planks" style="max-width:640px">
-    <div class="plank teal" data-mode="board">🟨 لوحة الأسئلة (سين جيم)</div>
-    <div class="plank green" data-mode="quick">⚡ تحدي البرق: 10 أسئلة و3 قلوب</div>
-    <div class="plank orange" data-mode="written">📝 محاكاة الامتحان المكتوب</div>
-    <div class="plank red" data-mode="topic">🗺️ أماكن المحطات: تدرب على محطة</div>
-  </div><div id="places"></div>`;
-  el.querySelectorAll('[data-mode]').forEach(c => c.onclick = () => { SFX.jump(); const m = c.dataset.mode; if (m === 'board') location.hash = `#/s/${s.id}/board`; else if (m === 'quick') location.hash = `#/s/${s.id}/quick`; else if (m === 'written') location.hash = `#/s/${s.id}/written`; else topicPicker(s); });
+  el.innerHTML = `<div class="panel"><div id="diffbox"></div>
+  <div class="menu3d">
+    <div class="card3d red" data-mode="board"><span class="orb">🎯</span><h3>لوحة الأسئلة</h3><p>على طريقة سين جيم: فردي أو فريقان</p></div>
+    <div class="card3d blue" data-mode="quick"><span class="orb">⚡</span><h3>تحدي البرق</h3><p>10 أسئلة «الإجابة الأقرب» بالقلوب</p></div>
+    <div class="card3d green" data-mode="written"><span class="orb">📝</span><h3>الامتحان المكتوب</h3><p>اذكر واشرح وناقش${s.id === 'digital' ? ' وأعد الصياغة' : ''}</p></div>
+    <div class="card3d white" data-mode="topic"><span class="orb">🗺️</span><h3>أماكن المحطات</h3><p>تدرب على محطة واحدة</p></div>
+  </div></div><div id="places"></div>`;
+  diffPicker(document.getElementById('diffbox'));
+  el.querySelectorAll('[data-mode]').forEach(c => c.onclick = () => { SFX.jump(); const m = c.dataset.mode; if (m === 'topic') return topicPicker(s); location.hash = `#/s/${s.id}/${m}`; });
 }
-function placeCard(s, t, i, go, extra = '') { return `<div class="place" data-go="${go}">${sceneSVG(tScene(t))}<span class="badge">${extra}</span><div class="plank sign small"><span class="n">${i + 1}</span>${icon(t.icon)} ${h(t.title)}</div></div>`; }
+function placeCard(t, i, go, extra = '') { return `<div class="place" data-go="${go}"><img alt="" loading="lazy" src="${thumb(tScene(t))}"><span class="badge">${extra}</span><div class="cap"><span class="num">${i + 1}</span><span class="icon3d" style="width:34px;height:34px;font-size:18px">${icon(t.icon)}</span>${h(t.title)}</div></div>`; }
 function topicPicker(s) {
   const el = document.getElementById('places');
-  el.innerHTML = `<br><div class="center"><h2 class="title-3d small white">أماكن المحطات</h2></div><br><div class="places">${s.topics.map((t, i) => placeCard(s, t, i, `#/s/${s.id}/topic/${t.id}`, t.questions.length + ' سؤالا')).join('')}</div>`;
+  el.innerHTML = `<div class="center"><h2 class="title3d sm">أماكن المحطات</h2></div><br><div class="places">${s.topics.map((t, i) => placeCard(t, i, `#/s/${s.id}/topic/${t.id}`, t.questions.filter(q => q.lv === getDiff()).length + ' سؤالا ' + DIFF[getDiff()].n)).join('')}</div>`;
   el.querySelectorAll('[data-go]').forEach(c => c.onclick = () => { SFX.jump(); location.hash = c.dataset.go; });
   el.scrollIntoView({ behavior: 'smooth' });
 }
-const ICONS = { book: '📚', school: '🏫', atom: '⚛️', shield: '🛡️', flag: '🎖️', dome: '🏛️', leaf: '🌿', plane: '✈️', abc: '🔤', hash: '🔢', quill: '🪶', check: '✅', screen: '💻', bug: '🐞', target: '🎯', bolt: '⚡', edit: '📝', mic: '🎙️', pen: '✍️' };
-const icon = (k) => ICONS[k] || '⭐';
 
 /* ---------------- لوحة سين جيم ---------------- */
 function buildBoard(s) {
   return s.topics.map(t => {
     const pick = (lv) => shuffle(t.questions.map((q, i) => ({ q, i })).filter(x => x.q.lv === lv));
     const out = [];
-    [1, 2, 3].forEach(lv => { let c = pick(lv); if (c.length < 2) c = c.concat(pick(lv === 3 ? 2 : lv + 1)).concat(pick(lv === 1 ? 2 : lv - 1)); c.slice(0, 2).forEach(x => out.push({ i: x.i, pts: LV_PTS[lv], done: 0 })); });
+    [1, 2, 3].forEach(lv => { let c = pick(lv); if (c.length < 2) c = c.concat(pick(lv === 3 ? 2 : lv + 1)).concat(pick(lv === 1 ? 2 : lv - 1)); c.slice(0, 2).forEach(x => out.push({ i: x.i, pts: LV_PTS[lv], lv, done: 0 })); });
     return { tid: t.id, tiles: out };
   });
 }
 function boardScreen(sid, fresh) {
   const s = S.content.subjects.find(x => x.id === sid); const key = 'amk:board:' + sid + ':' + (S.user.uid);
   let B = fresh ? null : store.get(key, null);
-  if (!B || B.v !== 2) {
-    return frame(`<div class="center"><h1 class="title-3d small">لوحة الأسئلة</h1></div><div class="panel" style="max-width:620px;margin:20px auto"><h2>🟨 ${h(s.short)}</h2><p>كيف تريد اللعب؟</p>
-      <form class="form" id="setf"><label><input type="radio" name="m" value="solo" checked> لاعب واحد</label><label><input type="radio" name="m" value="teams"> فريقان (مثل سين جيم)</label>
+  if (!B || B.v !== 3) {
+    frame(`<div class="center"><h1 class="title3d sm">لوحة الأسئلة</h1></div><div class="panel" style="max-width:640px;margin:16px auto"><h2>🎯 ${h(s.short)}</h2>
+      <div id="diffbox"></div><p>كيف تريد اللعب؟</p>
+      <form class="form" id="setf"><div class="seg"><button type="button" class="on" data-p="solo">👤 لاعب واحد</button><button type="button" data-p="teams">👥 فريقان</button></div>
       <div id="tn" class="row hidden"><input class="input" name="a" value="الفريق الأحمر" style="flex:1"><input class="input" name="b" value="الفريق الأزرق" style="flex:1"></div>
-      <button class="btn green">ابدأ اللوحة</button><button type="button" class="btn ghost small" data-go="#/s/${sid}/exam">↩ رجوع</button></form></div>`, { scene: SUBJ_SCENE[sid] }, setTimeout(() => {
-      const f = document.getElementById('setf'); f.querySelectorAll('[name=m]').forEach(r => r.onchange = () => document.getElementById('tn').classList.toggle('hidden', f.m.value !== 'teams'));
-      f.onsubmit = (e) => { e.preventDefault(); const teams = f.m.value === 'teams' ? [{ n: f.a.value || 'الفريق الأول', s: 0 }, { n: f.b.value || 'الفريق الثاني', s: 0 }] : null; store.set(key, { v: 2, cols: buildBoard(s), teams, turn: 0, score: 0 }); SFX.up(); boardScreen(sid); };
-    }));
+      <div class="row"><button class="btn green">ابدأ اللوحة ▶</button><button type="button" class="btn ghost small" data-go="#/s/${sid}/exam">↩ رجوع</button></div></form></div>`);
+    diffPicker(document.getElementById('diffbox'));
+    const f = document.getElementById('setf'); let mode = 'solo';
+    f.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { mode = b.dataset.p; f.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('tn').classList.toggle('hidden', mode !== 'teams'); });
+    f.onsubmit = (e) => { e.preventDefault(); const teams = mode === 'teams' ? [{ n: f.a.value || 'الفريق الأول', s: 0 }, { n: f.b.value || 'الفريق الثاني', s: 0 }] : null; store.set(key, { v: 3, cols: buildBoard(s), teams, turn: 0, score: 0 }); SFX.up(); boardScreen(sid); };
+    return;
   }
   const cols = B.cols.length; const remaining = B.cols.reduce((a, c) => a + c.tiles.filter(t => !t.done).length, 0);
-  frame(`<div class="board-panel"><div class="row" style="justify-content:space-between"><h2 class="title-3d small" style="margin:0">لوحة ${h(s.short)}</h2><div class="row"><button class="btn small ghost" id="newb">🔄 لوحة جديدة</button><button class="btn small ghost" data-go="#/s/${sid}/exam">↩ رجوع</button></div></div>
-    ${B.teams ? `<div class="teams">${B.teams.map((t, i) => `<div class="team ${B.turn === i ? 'turn' : ''}">${i === 0 ? '🔴' : '🔵'} ${h(t.n)}<b>${t.s}</b>${B.turn === i ? '<small>الدور الآن</small>' : ''}</div>`).join('')}</div>` : `<div class="teams"><div class="team turn">⭐ نقاط اللوحة<b>${B.score}</b></div></div>`}
+  frame(`<div class="row" style="justify-content:space-between"><h1 class="title3d sm" style="margin:0">لوحة ${h(s.short)}</h1><div class="row"><button class="btn small ghost" id="newb">🔄 لوحة جديدة</button><button class="btn small ghost" data-go="#/s/${sid}/exam">↩ رجوع</button></div></div>
+    ${B.teams ? `<div class="teams">${B.teams.map((t, i) => `<div class="team ${B.turn === i ? 'turn' : ''}">${i === 0 ? '🔴' : '🔵'} ${h(t.n)}<b>${t.s}</b>${B.turn === i ? '<small>الدور الآن</small>' : ''}</div>`).join('')}</div>` : `<div class="teams"><div class="team turn">⭐ نقاط اللوحة<b>${B.score}</b><small>الصعوبة: ${DIFF[getDiff()].n}</small></div></div>`}
     ${remaining === 0 ? `<div class="msg ok center">🏁 انتهت اللوحة! ${B.teams ? 'الفائز: ' + h(B.teams[0].s >= B.teams[1].s ? B.teams[0].n : B.teams[1].n) : 'مجموعك ' + B.score}</div>` : ''}
     <div class="board-wrap"><div class="board" style="grid-template-columns:repeat(${cols},1fr)">
-      ${B.cols.map((c, ci) => { const t = s.topics.find(x => x.id === c.tid); return `<div><div class="cat">${sceneSVG(tScene(t))}<span class="e">${icon(t.icon)}</span><div class="lbl">${h(t.title)}</div></div><div class="tiles-row" style="display:grid;gap:6px;margin-top:6px">${c.tiles.map((tl, ti) => `<div class="tile ${tl.done ? 'done ' + (tl.done === 1 ? 'ok' : 'bad') : ''}" data-c="${ci}" data-t="${ti}">${tl.done ? (tl.done === 1 ? '✔' : '✘') : tl.pts}</div>`).join('')}</div></div>`; }).join('')}
-    </div></div></div>`, { scene: SUBJ_SCENE[sid] });
+      ${B.cols.map((c, ci) => { const t = s.topics.find(x => x.id === c.tid); return `<div><div class="cat"><img alt="" src="${thumb(tScene(t))}"><div class="lbl">${icon(t.icon)} ${h(t.title)}</div></div><div class="tiles-row">${c.tiles.map((tl, ti) => `<div class="tile ${tl.done ? 'done ' + (tl.done === 1 ? 'ok' : 'bad') : ''}" data-lv="${tl.lv || 2}" data-c="${ci}" data-t="${ti}">${tl.done ? (tl.done === 1 ? '✔' : '✘') : tl.pts}</div>`).join('')}</div></div>`; }).join('')}
+    </div></div>
+    <p class="center sub" style="font-size:14px">🟢 200 سهل · 🔵 400 متوسط · 🔴 600 صعب</p>`);
   document.getElementById('newb').onclick = () => { if (confirm('بدء لوحة جديدة؟')) { store.set(key, null); boardScreen(sid, true); } };
   $app.querySelectorAll('.tile:not(.done)').forEach(el => el.onclick = () => {
     SFX.jump(); const c = B.cols[+el.dataset.c], tl = c.tiles[+el.dataset.t]; const t = s.topics.find(x => x.id === c.tid);
@@ -335,21 +294,28 @@ function boardScreen(sid, fresh) {
   });
 }
 
-/* ---------------- تحدي البرق والمكتوب والمحطة ---------------- */
+/* ---------------- السلاسل: البرق والمكتوب والمحطة ---------------- */
+function byDiff(pool, n) { const d = getDiff(); const a = shuffle(pool.filter(x => x.q.lv === d)); if (a.length >= n) return a.slice(0, n); const near = shuffle(pool.filter(x => x.q.lv !== d && Math.abs(x.q.lv - d) === 1)); return a.concat(near).slice(0, n); }
 function runSeries(s, list, title, opts = {}) {
-  let i = 0, score = 0, hearts = opts.hearts || 0, correct = 0;
+  let i = 0, score = 0, correct = 0; const maxH = opts.hearts || 0; let hearts = maxH;
   const next = () => {
-    if (i >= list.length || (opts.hearts && hearts <= 0)) {
-      const win = correct >= list.length * .6; win ? SFX.up() : SFX.bad();
-      frame(`<div class="gameover"><div class="score">SCORE: <i>${score}</i></div>${opts.hearts ? `<div class="hearts">${'❤️'.repeat(Math.max(0, hearts))}${'🤍'.repeat(Math.max(0, opts.hearts - hearts))}</div>` : ''}<h1 class="title-3d ${win ? 'green' : 'orange'}">${win ? 'أحسنت!' : 'انتهت الجولة'}</h1><div class="score" style="font-family:Changa;font-weight:800">${h(title)}: أصبت ${correct} من ${i}</div><div class="ask">حاول مجددا؟</div><div class="yn"><button class="yesno y" id="again">نعم ✓</button><button class="yesno n" data-go="#/s/${s.id}/exam">لا ✗</button></div></div>`, { scene: win ? 'village' : 'fort' });
+    if (i >= list.length || (maxH && hearts <= 0)) {
+      const win = correct >= Math.max(1, i) * .6; win ? SFX.up() : SFX.bad();
+      frame(`<div class="panel gameover"><div class="stage3d" id="go3d"></div>
+        ${maxH ? `<div class="hearts">${'❤️'.repeat(Math.max(0, hearts))}${'🤍'.repeat(Math.max(0, maxH - hearts))}</div>` : ''}
+        <h1 class="title3d sm">${win ? 'أحسنت! 🏆' : 'انتهت الجولة'}</h1><div class="bigscore">${score}</div>
+        <p class="sub">${h(title)} · ${DIFF[getDiff()].n}: أصبت ${correct} من ${i}</p>
+        <h2>حاول مجددا؟</h2><div class="yn"><button class="btn green" id="again">✓ نعم</button><button class="btn ghost" data-go="#/s/${s.id}/exam">✗ لا</button></div></div>`, { scene: win ? 'village' : (opts.scene || SUBJ_SCENE[s.id]), stage: 'go3d', sway: .8 });
       document.getElementById('again').onclick = () => route(); return;
     }
     const it = list[i];
-    openQuestion(s, it.t, it.i, { pts: LV_PTS[it.t.questions[it.i].lv], series: `${title} · ${i + 1}/${list.length}${opts.hearts ? ' · ' + '❤️'.repeat(hearts) + '🖤'.repeat(Math.max(0, opts.hearts - hearts)) : ''}`, onDone: (r) => { if (r.ok) { correct++; score += LV_PTS[it.t.questions[it.i].lv]; } else if (opts.hearts) hearts--; i++; next(); } });
+    openQuestion(s, it.t, it.i, { pts: LV_PTS[it.t.questions[it.i].lv], series: `${title} · ${i + 1}/${list.length}${maxH ? ' · ' + '❤️'.repeat(hearts) : ''}`, onDone: (r) => { if (r.ok) { correct++; score += LV_PTS[it.t.questions[it.i].lv]; } else if (maxH) hearts--; i++; next(); } });
   };
-  frame(`<div class="center"><h1 class="title-3d small">${h(title)}</h1></div>`, { scene: opts.scene || SUBJ_SCENE[s.id] }); next();
+  frame(`<div class="center"><h1 class="title3d sm">${h(title)}</h1><p class="sub">المستوى: ${DIFF[getDiff()].n}</p></div><div class="stage3d hero" id="ser3d"></div>`, { scene: opts.scene || SUBJ_SCENE[s.id], stage: 'ser3d' });
+  if (!list.length) { toast('لا توجد أسئلة بهذا المستوى هنا'); return; }
+  next();
 }
-function poolOf(s, filter) { const out = []; s.topics.forEach(t => t.questions.forEach((q, i) => { if (filter(q, t)) out.push({ t, i }); })); return out; }
+function poolOf(s, filter) { const out = []; s.topics.forEach(t => t.questions.forEach((q, i) => { if (filter(q, t)) out.push({ t, i, q }); })); return out; }
 
 /* ---------------- نافذة السؤال ---------------- */
 let timerId = null;
@@ -357,29 +323,27 @@ function openQuestion(s, t, qi, opts) {
   stopSpeech(); clearInterval(timerId);
   const q = t.questions[qi]; const qid = `${s.id}:${t.id}:${qi}`; const pts = opts.pts || LV_PTS[q.lv];
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="qbox"><div class="qbanner">${sceneSVG(tScene(t))}<div class="qhead"><div class="row"><span class="qtag">${icon(t.icon)} ${h(t.title)}</span><span class="qtag" style="background:#8e44ad">${TYPE_NAME[q.t]}</span>${opts.series ? `<span class="qtag" style="background:#000">${h(opts.series)}</span>` : ''}</div><div class="row"><span class="qpts">${pts}</span><button class="iconbtn" style="color:#fff;filter:drop-shadow(2px 2px 0 #000)" id="qx" title="إغلاق">✖</button></div></div>
-    </div><div class="qinner"><div class="timer"><i style="width:100%"></i></div><div class="qtext">${h(q.q)}</div><div id="qbody"></div><div id="qfb"></div><div id="qact" class="row" style="margin-top:12px"></div></div></div>`;
+  m.innerHTML = `<div class="qbox"><div class="qbanner"><img alt="" src="${thumb(tScene(t))}"><div class="qhead"><div class="row"><span class="qtag">${icon(t.icon)} ${h(t.title)}</span><span class="qtag r">${TYPE_NAME[q.t]}</span><span class="qtag ${['', 'g', '', 'r'][q.lv]}">${DIFF[q.lv].n}</span>${opts.series ? `<span class="qtag k">${h(opts.series)}</span>` : ''}</div><div class="row"><span class="qpts">${pts}</span><button class="iconbtn" id="qx" title="إغلاق">✖</button></div></div></div>
+    <div class="qinner"><div class="timer"><i style="width:100%"></i></div><div class="qtext">${h(q.q)}</div><div id="qbody"></div><div id="qfb"></div><div id="qact" class="row" style="margin-top:12px"></div></div></div>`;
   document.body.appendChild(m);
   const $ = (id) => m.querySelector('#' + id); let finished = false;
   const close = () => { clearInterval(timerId); m.remove(); };
   $('qx').onclick = () => { if (finished || confirm('إغلاق السؤال دون إجابة؟')) { close(); if (!finished && opts.onDone) opts.onDone({ ok: false, award: -1 }); } };
-  // المؤقت
-  let total = TYPE_TIME[q.t] + (q.lv - 1) * 15, left = total; const bar = m.querySelector('.timer');
+  let total = Math.round((TYPE_TIME[q.t] + (q.lv - 1) * 15) * DIFF[getDiff()].time), left = total; const bar = m.querySelector('.timer');
   timerId = setInterval(() => { left--; bar.firstElementChild.style.width = (left / total * 100) + '%'; bar.classList.toggle('low', left < total * .25); if (left <= 5 && left > 0) SFX.tick(); if (left <= 0) { clearInterval(timerId); if (!finished) submit(true); } }, 1000);
-
   let submit;
   const finish = (ok, fbHTML, partial) => {
     finished = true; clearInterval(timerId);
-    if (ok) { SFX.coin(); const r = m.querySelector('.qbox').getBoundingClientRect(); coinFx(r.left + r.width / 2, r.top + 60, pts); } else SFX.bad();
+    if (ok) { SFX.coin(); const r = m.querySelector('.qbox').getBoundingClientRect(); coinFx(r.left + r.width / 2, r.top + 80, pts); } else SFX.bad();
     $('qfb').innerHTML = fbHTML;
     const act = $('qact'); act.innerHTML = '';
     const done = (okFinal, award) => { addReward(qid, okFinal, pts); close(); opts.onDone && opts.onDone({ ok: okFinal, award }); };
     if (opts.teams) {
-      act.innerHTML = `<b>احتساب النقاط:</b> ${opts.teams.map((tm, i) => `<button class="btn small ${i === 0 ? 'red' : 'blue'}" data-aw="${i}">لـ ${h(tm.n)}</button>`).join('')}<button class="btn small dark" data-aw="-1">لا أحد</button>`;
+      act.innerHTML = `<b>احتساب النقاط:</b> ${opts.teams.map((tm, i) => `<button class="btn small ${i === 0 ? 'red' : 'blue'}" data-aw="${i}">لـ ${h(tm.n)}</button>`).join('')}<button class="btn small ghost" data-aw="-1">لا أحد</button>`;
       act.querySelectorAll('[data-aw]').forEach(b => b.onclick = () => { const a = +b.dataset.aw; done(a >= 0, a); });
     } else {
       if (partial !== undefined && q.t !== 'mcq') act.innerHTML = `<button class="btn green" data-k="1">✔ إجابتي قريبة، احتسبها</button><button class="btn red" data-k="0">✘ لم أصب</button>`;
-      else act.innerHTML = `<button class="btn ${ok ? 'green' : ''}" data-k="${ok ? 1 : 0}">التالي ⟵</button>`;
+      else act.innerHTML = `<button class="btn ${ok ? 'green' : 'blue'}" data-k="${ok ? 1 : 0}">التالي ⟵</button>`;
       act.querySelectorAll('[data-k]').forEach(b => b.onclick = () => done(b.dataset.k === '1', null));
     }
   };
@@ -438,6 +402,7 @@ function openQuestion(s, t, qi, opts) {
   }
 }
 
+
 /* فاحص الخبر وفق قواعد الطاهات */
 function checkNews(raw, keys) {
   const out = []; if (!raw) return [{ k: 'n', t: 'لم تكتب شيئا بعد' }];
@@ -461,55 +426,51 @@ function checkNews(raw, keys) {
   return out;
 }
 
+
 /* ---------------- الشرح ---------------- */
 function learnList(s, b) {
-  b.innerHTML = `<div class="places"><div class="place big" data-go="#/s/${s.id}/lesson/_all">${sceneSVG('village', { sage: true })}<span class="badge">🧙‍♂️ الحكيم يحكي</span><div class="plank sign">📜 شرح المادة ككل: ${h(s.overview.title)}</div></div>
-  ${s.topics.map((t, i) => placeCard(s, t, i, `#/s/${s.id}/lesson/${t.id}`, t.lesson.cards.length + ' بطاقات')).join('')}</div>`;
+  b.innerHTML = `<div class="places"><div class="place big" data-go="#/s/${s.id}/lesson/_all"><img alt="" src="${thumb('village')}"><span class="badge">🧙‍♂️ الراوي الحكيم</span><div class="cap"><span class="num">★</span>📜 شرح المادة ككل: ${h(s.overview.title)}</div></div>
+  ${s.topics.map((t, i) => placeCard(t, i, `#/s/${s.id}/lesson/${t.id}`, t.lesson.cards.length + ' بطاقات')).join('')}</div>`;
   b.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { SFX.jump(); location.hash = el.dataset.go; });
 }
+const CH = ['#e63946', '#1e6fd9', '#2bb673'];
 function lessonScreen(sid, tid) {
   const s = S.content.subjects.find(x => x.id === sid); const all = tid === '_all'; const t = all ? null : s.topics.find(x => x.id === tid);
   const story = all ? s.overview.story : t.lesson.story; const cards = all ? s.topics.map(tp => ({ h: tp.title, items: tp.lesson.cards.map(c => c.h), go: tp.id })) : t.lesson.cards;
   const ic = all ? '🧙‍♂️' : icon(t.icon); const idx = all ? -1 : s.topics.indexOf(t);
-  const orbitIcons = all ? s.topics.map(x => icon(x.icon)) : ['💡', '📌', '⭐', '🔑', '📣', '🧠'];
-  frame(`<div class="panel"><div class="row" style="justify-content:space-between"><h2>${ic} ${h(all ? s.overview.title : t.title)}</h2><button class="btn ghost small" data-go="#/s/${sid}/learn">↩ الأماكن</button></div>
-    <div class="stage" id="stage">${sceneSVG(all ? 'village' : tScene(t), { sage: true, fit: 'xMidYMax slice' })}${!all && t.id === 'breaking' ? '<div class="ticker"><b>عاجل</b><span>المستعجل في بترا: عنوان فقط لا يزيد على تسع كلمات · العاجل: عنوان ومقدمة · المعايير: المصداقية والصحة والخلو من الأخطاء</span></div>' : ''}
-      <div class="orbit">${orbitIcons.slice(0, 8).map((o, i, a) => { const ang = i / a.length * Math.PI * 2; return `<span style="left:${Math.cos(ang) * 130}px;top:${Math.sin(ang) * 95}px">${o}</span>`; }).join('')}</div>
-      <div class="hero-icon">${ic}</div><div class="pnum" id="pnum">1/${story.length}</div><div id="chips"></div></div>
+  frame(`<div class="panel"><div class="row" style="justify-content:space-between"><h2><span class="icon3d">${ic}</span> ${h(all ? s.overview.title : t.title)}</h2><button class="btn ghost small" data-go="#/s/${sid}/learn">↩ الدروس</button></div>
+    <div class="stage3d lesson" id="stage"><div class="chips" id="chips"></div><div class="pnum" id="pnum">1/${story.length}</div><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>${!all && t.id === 'breaking' ? '<div class="ticker"><b>عاجل</b><span>المستعجل في بترا: عنوان فقط لا يزيد على تسع كلمات · العاجل: عنوان ومقدمة · المعايير: المصداقية والصحة والخلو من الأخطاء</span></div>' : ''}</div>
     <div class="player"><button class="btn green" id="play">▶ احك لي الدرس</button><button class="btn ghost" id="prev">→ السابق</button><button class="btn ghost" id="next">التالي ←</button>
-      <select class="input" id="vsel" style="max-width:260px"></select><label class="row" style="gap:4px">السرعة<input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${store.get('amk:rate', 0.85)}"></label></div>
+      <select class="input" id="vsel" style="max-width:260px"></select><label class="row" style="gap:6px">السرعة<input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${store.get('amk:rate', 0.85)}"></label></div>
     <div id="vnote"></div>
     <div class="storybox" id="story">${story.map((p, i) => `<p class="s" data-i="${i}">${h(p)}</p>`).join('')}</div></div>
     <div class="panel"><h2>🗂️ بطاقات التلخيص</h2><div id="cards"></div>
-    ${all ? '' : `<div class="row" style="margin-top:12px">${idx > 0 ? `<button class="btn ghost" data-go="#/s/${sid}/lesson/${s.topics[idx - 1].id}">→ الدرس السابق</button>` : ''}${idx < s.topics.length - 1 ? `<button class="btn" data-go="#/s/${sid}/lesson/${s.topics[idx + 1].id}">الدرس التالي ←</button>` : ''}<button class="btn blue" data-go="#/s/${sid}/topic/${tid}">🎮 اختبر نفسك في هذه المحطة</button></div>`}</div>`, { scene: all ? SUBJ_SCENE[sid] : tScene(t) });
-  // البطاقات
+    ${all ? '' : `<div class="row" style="margin-top:12px">${idx > 0 ? `<button class="btn ghost" data-go="#/s/${sid}/lesson/${s.topics[idx - 1].id}">→ الدرس السابق</button>` : ''}${idx < s.topics.length - 1 ? `<button class="btn blue" data-go="#/s/${sid}/lesson/${s.topics[idx + 1].id}">الدرس التالي ←</button>` : ''}<button class="btn red" data-go="#/s/${sid}/topic/${tid}">🎮 اختبر نفسك هنا</button></div>`}</div>`, { scene: all ? 'village' : tScene(t), stage: 'stage' });
   const cw = document.getElementById('cards');
-  cw.innerHTML = cards.map((c, ci) => `<div class="panel" style="background:#fff;box-shadow:0 4px 0 #000">${all ? `<h3 style="margin:0">${icon(s.topics[ci].icon)} ${h(c.h)}</h3>` : `<div class="row" style="justify-content:space-between"><h3 style="margin:0">${h(c.h)}</h3><button class="btn small ghost" data-say="${ci}">🔊 اقرأ البطاقة</button></div>`}${vizHTML(c)}${all ? `<button class="btn small blue" data-go="#/s/${sid}/lesson/${c.go}">ادخل الدرس ←</button>` : ''}</div>`).join('');
+  cw.innerHTML = cards.map((c, ci) => `<div class="panel" style="background:var(--surface2)">${all ? `<h3 style="margin:0"><span class="icon3d" style="width:36px;height:36px;font-size:18px">${icon(s.topics[ci].icon)}</span> ${h(c.h)}</h3>` : `<div class="row" style="justify-content:space-between"><h3 style="margin:0">${h(c.h)}</h3><button class="btn small ghost" data-say="${ci}">🔊 اقرأ البطاقة</button></div>`}${vizHTML(c)}${all ? `<button class="btn small blue" data-go="#/s/${sid}/lesson/${c.go}">ادخل الدرس ←</button>` : ''}</div>`).join('');
   cw.querySelectorAll('[data-go]').forEach(el => el.onclick = () => location.hash = el.dataset.go);
   cw.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const c = cards[+b.dataset.say]; speakQueue([c.h + '.', ...c.items.map((x, i) => (i + 1) + '. ' + x + '.')], null); });
-  // الراوي
   let cur = 0; const paras = [...document.querySelectorAll('#story .s')];
-  const show = (i) => { cur = i; paras.forEach((p, k) => p.classList.toggle('on', k === i)); document.getElementById('pnum').textContent = `${i + 1}/${story.length}`; const words = story[i].split(/[،,.:؛]/).map(x => x.trim()).filter(x => x.split(' ').length >= 2 && x.split(' ').length <= 5).slice(0, 3); const ch = document.getElementById('chips'); ch.innerHTML = words.map((w, k) => `<div class="chip" style="top:${12 + k * 22}%;${k % 2 ? 'left' : 'right'}:${6 + k * 3}%;animation-delay:${k * .25}s">${h(w)}</div>`).join(''); const hi = document.querySelector('.hero-icon'); hi.style.animation = 'none'; void hi.offsetWidth; hi.style.animation = ''; paras[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const show = (i) => { cur = i; paras.forEach((p, k) => p.classList.toggle('on', k === i)); document.getElementById('pnum').textContent = `${i + 1}/${story.length}`; const words = story[i].split(/[،,.:؛]/).map(x => x.trim()).filter(x => x.split(' ').length >= 2 && x.split(' ').length <= 5).slice(0, 3); document.getElementById('chips').innerHTML = words.map((w, k) => `<div class="chip" style="background:${CH[k]};top:${10 + k * 17}%;${k % 2 ? 'left' : 'right'}:${5 + k * 3}%;animation-delay:${k * .25}s,${k * .3}s">${h(w)}</div>`).join(''); paras[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   show(0);
+  const setPlay = (v) => { playing = v; pb.textContent = v ? '⏸ إيقاف' : '▶ احك لي الدرس'; document.getElementById('wave').classList.toggle('on', v); };
   document.getElementById('next').onclick = () => { stopSpeech(); show(Math.min(story.length - 1, cur + 1)); setPlay(false); };
   document.getElementById('prev').onclick = () => { stopSpeech(); show(Math.max(0, cur - 1)); setPlay(false); };
   paras.forEach((p, i) => p.onclick = () => { stopSpeech(); show(i); setPlay(false); });
   const pb = document.getElementById('play'); let playing = false;
-  const setPlay = (v) => { playing = v; pb.textContent = v ? '⏸ إيقاف' : '▶ احك لي الدرس'; };
   pb.onclick = () => { if (playing) { stopSpeech(); setPlay(false); return; } setPlay(true); const from = cur; speakQueue(story.slice(from), (k) => show(from + k), () => setPlay(false)); };
   setupVoices(); document.getElementById('rate').oninput = (e) => store.set('amk:rate', +e.target.value);
 }
 function vizHTML(c) {
-  const cols = ['#e4572e', '#2e86de', '#2fb344', '#8e44ad', '#f39c12', '#16a085', '#d35400', '#c0392b', '#2c3e50', '#27ae60', '#7d3c98', '#1f618d'];
+  const cols = ['#e63946', '#1e6fd9', '#2bb673', '#c1121f', '#154fa0', '#1d8a55'];
   const it = c.items;
   switch (c.viz) {
-    case 'stairs': return `<div class="viz viz-stairs">${it.map((x, i) => `<div style="height:${70 + i * (130 / Math.max(1, it.length - 1))}px;--c:${cols[i % cols.length]};animation-delay:${i * .25}s">${h(x)}</div>`).join('')}</div>`;
-    case 'pyramid': return `<div class="viz viz-pyr">${it.map((x, i) => `<div style="width:${100 - i * 18}%;--c:${cols[i]};animation-delay:${i * .3}s">${h(x)}</div>`).join('')}</div>`;
-    case 'wheel': return `<div class="viz viz-wheel"><div class="hub">${h(c.h)}</div>${it.map((x, i) => { const a = i / it.length * Math.PI * 2 - Math.PI / 2; return `<div class="sp" style="top:${50 + Math.sin(a) * 38}%;left:${50 + Math.cos(a) * 36}%;animation-delay:${i * .15}s">${h(x)}</div>`; }).join('')}</div>`;
-    case 'triangle': if (it.length === 3) return `<div class="viz viz-tri"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="50,12 10,88 90,88" fill="#fff7d6" stroke="#000" stroke-width="1.5"/></svg><div class="v" style="top:0;left:50%;transform:translateX(-50%)">${h(it[0])}</div><div class="v" style="bottom:0;right:0;animation-delay:.2s">${h(it[1])}</div><div class="v" style="bottom:0;left:0;animation-delay:.4s">${h(it[2])}</div></div>`; break;
-    case 'grid': return `<div class="viz viz-grid">${it.map((x, i) => `<div style="--c:${cols[i % cols.length]};animation-delay:${i * .1}s">${h(x)}</div>`).join('')}</div>`;
-    case 'bridge': return `<div class="viz"><div class="viz-bridge"><div class="end"><span>${c.h.includes('البرلماني') ? '🏛️' : '🔬'}</span>${c.h.includes('البرلماني') ? 'البرلمان' : 'العالم'}</div><div class="span"><b>${c.h.includes('البرلماني') ? 'الإعلام البرلماني' : 'الإعلام العلمي'}</b></div><div class="end"><span>👥</span>${c.h.includes('البرلماني') ? 'المواطن' : 'الجمهور'}</div></div><ul class="cardlist">${it.map(x => `<li>${h(x)}</li>`).join('')}</ul></div>`;
-    case 'bolt': return `<div class="viz viz-grid">${it.map((x, i) => `<div style="--c:${i ? '#2e86de' : '#e4572e'};font-size:17px">${i ? '📰' : '⚡'} ${h(x)}</div>`).join('')}</div>`;
+    case 'stairs': return `<div class="viz viz-stairs">${it.map((x, i) => `<div style="height:${80 + i * (130 / Math.max(1, it.length - 1))}px;background:${cols[i % cols.length]};animation-delay:${i * .25}s">${h(x)}</div>`).join('')}</div>`;
+    case 'pyramid': return `<div class="viz viz-pyr">${it.map((x, i) => `<div style="width:${100 - i * 18}%;background:${cols[i % cols.length]};animation-delay:${i * .3}s">${h(x)}</div>`).join('')}</div>`;
+    case 'wheel': return `<div class="viz viz-wheel"><div class="hub">${h(c.h)}</div>${it.map((x, i) => { const a = i / it.length * Math.PI * 2 - Math.PI / 2; return `<div class="sp" style="top:${50 + Math.sin(a) * 38}%;left:${50 + Math.cos(a) * 36}%;animation-delay:${i * .15}s;border-bottom:4px solid ${cols[i % 3]}">${h(x)}</div>`; }).join('')}</div>`;
+    case 'triangle': if (it.length === 3) return `<div class="viz viz-tri"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="50,12 10,88 90,88" fill="none" stroke="#1e6fd9" stroke-width="1.5" stroke-dasharray="4 3"/></svg><div class="v" style="top:0;left:50%;transform:translateX(-50%);background:${cols[0]}">${h(it[0])}</div><div class="v" style="bottom:0;right:0;animation-delay:.2s;background:${cols[1]}">${h(it[1])}</div><div class="v" style="bottom:0;left:0;animation-delay:.4s;background:${cols[2]}">${h(it[2])}</div></div>`; break;
+    case 'grid': case 'bolt': return `<div class="viz viz-grid">${it.map((x, i) => `<div style="background:${cols[i % cols.length]};animation-delay:${i * .1}s">${h(x)}</div>`).join('')}</div>`;
+    case 'bridge': { const p = c.h.includes('البرلماني'); return `<div class="viz"><div class="viz-bridge"><div class="end" style="background:${cols[0]}"><span>${p ? '🏛️' : '🔬'}</span>${p ? 'البرلمان' : 'العالم'}</div><div class="span"><b>${p ? 'الإعلام البرلماني' : 'الإعلام العلمي'}</b></div><div class="end" style="background:${cols[2]}"><span>👥</span>${p ? 'المواطن' : 'الجمهور'}</div></div><ul class="cardlist">${it.map(x => `<li>${h(x)}</li>`).join('')}</ul></div>`; }
   }
   return `<ol class="cardlist">${it.map((x, i) => `<li style="animation-delay:${i * .08}s">${h(x)}</li>`).join('')}</ol>`;
 }
@@ -537,14 +498,15 @@ function speakQueue(paras, onPara, onEnd) {
 }
 function stopSpeech() { speakToken++; try { synth && synth.cancel(); } catch (e) {} }
 
+
 /* ---------------- الموجه ---------------- */
 function route(force) {
   if (force) { location.hash = force; return; }
   clearInterval(timerId); document.querySelectorAll('.modal').forEach(m => m.remove()); stopSpeech();
-  if (!S.user || !S.content) return authScreen();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (S.user?.isAdmin && parts[0] === 'admin') return adminScreen();
+  if (!S.user || !S.content) return authScreen();
   if (!parts.length || parts[0] === 'home') return homeScreen();
-  if (parts[0] === 'admin') return adminScreen();
   if (parts[0] === 's') {
     const s = S.content.subjects.find(x => x.id === parts[1]); if (!s) return homeScreen();
     const v = parts[2];
@@ -552,9 +514,9 @@ function route(force) {
     if (v === 'learn') return subjScreen(s.id, 'learn');
     if (v === 'lesson') return lessonScreen(s.id, parts[3]);
     if (v === 'board') return boardScreen(s.id);
-    if (v === 'quick') return runSeries(s, shuffle(poolOf(s, q => q.t === 'mcq')).slice(0, 10), '⚡ تحدي البرق', { hearts: 3 });
-    if (v === 'written') return runSeries(s, shuffle(poolOf(s, q => q.t !== 'mcq')).slice(0, 8), '📝 الامتحان المكتوب');
-    if (v === 'topic') { const t = s.topics.find(x => x.id === parts[3]); if (t) return runSeries(s, t.questions.map((q, i) => ({ t, i })), t.title, { scene: tScene(t) }); }
+    if (v === 'quick') return runSeries(s, byDiff(poolOf(s, q => q.t === 'mcq'), 10), '⚡ تحدي البرق', { hearts: DIFF[getDiff()].hearts });
+    if (v === 'written') return runSeries(s, byDiff(poolOf(s, q => q.t !== 'mcq'), 8), '📝 الامتحان المكتوب');
+    if (v === 'topic') { const t = s.topics.find(x => x.id === parts[3]); if (t) { const all = t.questions.map((q, i) => ({ t, i, q })); const d = getDiff(); let l = all.filter(x => x.q.lv === d); if (!l.length) l = all; return runSeries(s, l, t.title, { scene: tScene(t) }); } }
   }
   homeScreen();
 }
