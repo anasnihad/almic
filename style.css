@@ -241,3 +241,33 @@ textarea.input{min-height:140px;resize:vertical;line-height:1.8}
 .yn{display:flex;gap:14px;justify-content:center;margin-top:14px}
 @media(max-width:560px){.topbar{padding:6px 8px}.brand{font-size:15px;gap:6px}.brand b{display:none}.brand .logo{width:32px;height:32px}.iconbtn{width:34px;height:34px}.pill{padding:3px 8px;font-size:13px}.diff button{font-size:15px}.qbanner{height:115px}}
 .place.big img{object-fit:contain}
+/* v6: طريقة الإجابة وزر السمة وبطاقة الإجابة */
+.themebtn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:linear-gradient(135deg,var(--surface2),var(--surface));color:var(--text);font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18);transition:transform .15s}
+.themebtn i{font-style:normal;display:inline-block;animation:spinY 4s linear infinite}
+.themebtn:hover{transform:translateY(-2px)}
+@keyframes spinY{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+.themefx,.themefx *{transition:background-color .45s,color .45s,border-color .45s!important}
+.amode{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 16px}
+.amode button{border:2px solid var(--line);cursor:pointer;border-radius:18px;padding:12px 10px;font:inherit;font-weight:800;font-size:18px;color:var(--text);background:var(--surface2);transition:transform .15s,border .15s;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.amode button .ic{display:block;font-size:30px;margin-bottom:2px;animation:bob 2.4s ease-in-out infinite}
+.amode button small{display:block;font-weight:600;font-size:12px;opacity:.8}
+.amode button.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 16%,var(--surface));transform:translateY(-3px)}
+.amode button.on:nth-child(2){border-color:var(--green);background:color-mix(in srgb,var(--green) 16%,var(--surface))}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.modebar{justify-content:flex-start;margin-top:8px}
+.modesw{border:1.5px dashed var(--blue);background:transparent;color:var(--blue);font:inherit;font-weight:800;font-size:14px;padding:5px 12px;border-radius:999px;cursor:pointer}
+[data-theme=dark] .modesw{color:#8ab8ff;border-color:#8ab8ff}
+.modesw:hover{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.hint{opacity:.85;margin:4px 0 8px}
+.input.short{min-height:90px}
+.wrongbox{border-color:var(--red)!important;font-size:19px;font-weight:700}
+.anscard{margin-top:10px;border-radius:16px;padding:12px 14px;border:2px solid var(--green);background:color-mix(in srgb,var(--green) 8%,var(--surface))}
+.anscard.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--surface))}
+.anscard .ahead{font-weight:900;font-size:18px;margin-bottom:6px;color:var(--green)}
+.anscard.bad .ahead{color:var(--red)}
+.anscard .abig{font-size:19px;font-weight:800;margin:2px 0 8px}
+.anscard ol.ans{margin:4px 0;padding-right:22px}
+.anscard ol.ans li{margin:3px 0}
+@media(max-width:560px){.themebtn{height:34px;padding:0 8px;font-size:13px}.amode button{font-size:15px}.amode button small{font-size:11px}}
+@media(max-width:380px){.themebtn span{display:none}}
+.srcbox{background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;line-height:1.9}
