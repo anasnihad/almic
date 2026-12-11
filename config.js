@@ -3,7 +3,7 @@
    2) ضع بريدك في adminEmails ليكون لك لوحة الموافقة على الطلاب
    ما دام apiKey فارغا يعمل الموقع في «وضع المعاينة» على جهازك فقط. */
 window.APP_CONFIG = {
-  appName: 'عالم المايك',
+  appName: 'لعبة أنس الدراسية',
   designer: 'أنس أبو سنينة',
   adminEmails: ['anasabusneineh7@gmail.com'],
   firebase: {

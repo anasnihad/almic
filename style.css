@@ -1,4 +1,4 @@
-/* عالم المايك — هوية: أحمر، أخضر، أزرق، أبيض + وضع داكن | تصميم أنس أبو سنينة */
+/* لعبة أنس الدراسية — هوية: أحمر، أخضر، أزرق، أبيض + وضع داكن | تصميم أنس أبو سنينة */
 :root{
   --red:#e63946;--red2:#c1121f;--green:#2bb673;--green2:#1d8a55;--blue:#1e6fd9;--blue2:#154fa0;--white:#ffffff;
   --bg:#f3f6fb;--bg2:#e8eef8;--surface:#ffffff;--surface2:#f7f9fc;--text:#0f172a;--muted:#5b6b82;--line:#e2e8f0;
@@ -47,7 +47,7 @@ button,input,textarea,select{font-family:inherit;color:inherit}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
 .panel h2{margin:0 0 8px;font-size:22px}
 .glass{background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(12px)}
-.title3d{font-weight:800;font-size:clamp(40px,8vw,84px);line-height:1.1;margin:6px 0;background:linear-gradient(95deg,var(--red) 10%,#ff5a66 35%,var(--blue) 65%,var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent;
+.title3d{font-weight:800;font-size:clamp(36px,6.4vw,70px);line-height:1.1;margin:6px 0;background:linear-gradient(95deg,var(--red) 10%,#ff5a66 35%,var(--blue) 65%,var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 1px 0 #0b2a5c) drop-shadow(0 1px 0 #0b2a5c) drop-shadow(0 1px 0 #0b2a5c) drop-shadow(0 1px 0 #0b2a5c) drop-shadow(0 10px 14px rgba(15,23,42,.3));animation:titlefloat 4s ease-in-out infinite}
 .title3d.solid{background:linear-gradient(95deg,var(--blue),var(--green));-webkit-background-clip:text;background-clip:text}
 .title3d.sm{font-size:clamp(28px,5vw,46px)}

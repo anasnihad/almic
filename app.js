@@ -1,6 +1,6 @@
-/* عالم المايك — لعبة امتحانات الإعلام | تصميم: أنس أبو سنينة
+/* لعبة أنس الدراسية — لعبة امتحانات الإعلام | تصميم: أنس أبو سنينة
    الهوية: أحمر، أخضر، أزرق، أبيض + وضع داكن، ومشاهد ثلاثية الأبعاد متحركة */
-import { mount, unmount, thumb, TOPIC_SCENE } from './world3d.js?v=6';
+import { mount, unmount, thumb, TOPIC_SCENE } from './world3d.js?v=7';
 const CFG = window.APP_CONFIG || {};
 const FB_ON = !!(CFG.firebase && CFG.firebase.apiKey);
 const ADMINS = (CFG.adminEmails || []).map(e => e.trim().toLowerCase());
@@ -81,7 +81,7 @@ function frame(inner, opts = {}) {
   unmount(); const p = prog();
   $app.innerHTML = `
   <header class="topbar">
-    <div class="brand" data-go="#/home"><span class="logo"><i>🎙️</i></span><b>${h(CFG.appName || 'عالم المايك')}</b></div>
+    <div class="brand" data-go="#/home"><span class="logo"><i>🎙️</i></span><b>${h(CFG.appName || 'لعبة أنس الدراسية')}</b></div>
     <div class="hud">
       ${S.user ? `<span class="pill"><span class="coin3d"></span><b id="hcoins">${p.coins}</b></span><span class="pill">⭐ <b id="hxp">${p.xp}</b></span>` : ''}
       <button class="themebtn" id="thbtn" title="التبديل بين الوضع الفاتح والداكن">${themeLabel()}</button>
@@ -110,7 +110,7 @@ function authScreen(mode = 'login', msg = '') {
   frame(`
   <section class="hero">
     <div>
-      <h1 class="title3d">عالم المايك</h1>
+      <h1 class="title3d">لعبة أنس الدراسية</h1>
       <p class="sub">لعبة امتحانات ومراجعة تفاعلية لمادتي «الإعلام المتخصص» و«الكتابة للإعلام الرقمي»</p>
       <span class="credit">🎮 مصمم اللعبة: ${h(CFG.designer)}</span>
       <div class="panel glass" style="margin-top:18px">
@@ -204,7 +204,7 @@ async function adminScreen() {
 function homeScreen() {
   const subs = S.content.subjects;
   frame(`<section class="hero">
-    <div><h1 class="title3d">عالم المايك</h1><p class="sub">أهلا ${h(S.user.name || '')} 👋 اختر المادة وابدأ التحدي</p><span class="credit">🎮 تصميم: ${h(CFG.designer)}</span></div>
+    <div><h1 class="title3d">لعبة أنس الدراسية</h1><p class="sub">أهلا ${h(S.user.name || '')} 👋 اختر المادة وابدأ التحدي</p><span class="credit">🎮 تصميم: ${h(CFG.designer)}</span></div>
     <div class="stage3d hero" id="hero3d"></div></section><br>
   <div class="menu3d">
     ${subs.map((s, i) => { const pr = subjProgress(s); return `<div class="card3d ${i ? 'green' : 'red'}" data-go="#/s/${s.id}/exam"><span class="orb">${s.id === 'spec' ? '🎙️' : '✍️'}</span><small>🎮 الامتحانات</small><h3>${h(s.name)}</h3><p>${pr.tot} سؤالا · أتقنت ${pr.pct}%</p></div>`; }).join('')}
