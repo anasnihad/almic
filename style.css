@@ -195,3 +195,95 @@ textarea.input{min-height:140px;resize:vertical;line-height:1.8}
 .opt:disabled{color:var(--ink);cursor:default}
 .brand span{white-space:nowrap}
 @media(max-width:560px){.topbar{padding:5px 8px}.brand{font-size:16px}.brand svg{width:26px;height:26px}.pill{padding:1px 7px;font-size:13px}.iconbtn{font-size:17px;padding:2px}.hud{gap:4px;flex-wrap:nowrap}.board .cat{height:auto}}
+
+/* ================== إعادة التصميم: بكسل + ألواح خشبية ================== */
+:root{--wood:#6b3f1d;--wood2:#a8703d;--woodd:#3a1f0b;--parch:#fff4d6;--parch2:#f6e3b4}
+body{background:#5c94fc}
+#sky{z-index:0}
+#sky svg.scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#sky .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.25))}
+#ground{display:none}
+.px{font-family:'Press Start 2P',monospace;letter-spacing:1px}
+.title-3d{font-weight:800;color:#ffd23f;font-size:clamp(40px,9vw,92px);line-height:1.05;margin:4px 0;paint-order:stroke fill;-webkit-text-stroke:6px var(--woodd);text-shadow:0 4px 0 #e08a00,0 8px 0 #a85a00,0 12px 0 var(--woodd),0 18px 14px rgba(0,0,0,.45)}
+.title-3d.white{color:#fff;text-shadow:0 4px 0 #c9c9d6,0 8px 0 #8a8aa0,0 12px 0 var(--woodd),0 18px 14px rgba(0,0,0,.45)}
+.title-3d.orange{color:#ff8a3d;text-shadow:0 4px 0 #d9541a,0 8px 0 #9c3a10,0 12px 0 #3a1406,0 18px 14px rgba(0,0,0,.5)}
+.title-3d.green{color:#7de36b;text-shadow:0 4px 0 #3fae4a,0 8px 0 #24702c,0 12px 0 var(--woodd),0 18px 14px rgba(0,0,0,.45)}
+.title-3d.small{font-size:clamp(28px,5vw,46px);-webkit-text-stroke:4px var(--woodd);text-shadow:0 3px 0 #e08a00,0 6px 0 var(--woodd),0 10px 8px rgba(0,0,0,.4)}
+.sub{font-weight:700}
+/* لوح خشبي */
+.plank{--c:#2cb5c0;position:relative;display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid var(--woodd);color:#fff;font-weight:800;font-size:clamp(18px,2.6vw,26px);padding:12px 22px;cursor:pointer;user-select:none;
+ background:repeating-linear-gradient(178deg,rgba(255,255,255,0) 0 9px,rgba(0,0,0,.08) 9px 11px),linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0 14%,var(--c) 15% 78%,color-mix(in srgb,var(--c) 70%,#000) 79%);
+ clip-path:polygon(1% 8%,6% 0,40% 4%,72% 0,99% 5%,100% 60%,98% 100%,60% 95%,25% 100%,2% 96%,0 50%);border-radius:4px;
+ text-shadow:0 2px 0 var(--woodd),2px 0 0 var(--woodd),-2px 0 0 var(--woodd),0 -2px 0 var(--woodd);filter:drop-shadow(0 6px 0 var(--woodd));transition:transform .1s}
+.plank:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 0 22%,rgba(0,0,0,.18) 22% 22.6%,transparent 22.6% 70%,rgba(0,0,0,.15) 70% 70.5%,transparent 70.5%);pointer-events:none}
+.plank:hover{transform:translateY(-2px) rotate(-.5deg)}
+.plank:active{transform:translateY(3px)}
+.plank.green{--c:#5fc93a}.plank.orange{--c:#f2a33a}.plank.red{--c:#e0604a}.plank.teal{--c:#2cb5c0}.plank.wood{--c:#b9783f}.plank.purple{--c:#9b59b6}.plank.blue{--c:#3d8fe0}
+.plank.small{font-size:16px;padding:7px 14px}
+.plank.on{outline:4px solid #ffd23f;outline-offset:2px}
+.planks{display:grid;gap:14px;max-width:560px;margin:0 auto}
+.planks .plank:nth-child(2n){margin-inline:18px -6px}
+.planks .plank:nth-child(3n){margin-inline:-8px 22px}
+/* إطار خشبي ورق */
+.panel{background:radial-gradient(circle at 20% 10%,#fffaf0,var(--parch) 40%,var(--parch2));border:6px solid var(--wood);box-shadow:inset 0 0 0 3px var(--wood2),inset 0 0 30px rgba(140,90,30,.18),0 8px 0 var(--woodd);border-radius:14px}
+.topbar{background:linear-gradient(180deg,#8a5a2b,#6b3f1d);border:4px solid var(--woodd);box-shadow:inset 0 3px 0 #b9783f,0 5px 0 var(--woodd)}
+.pill{background:var(--woodd);border-color:#ffd23f55}
+.pill b{font-family:'Press Start 2P',monospace;font-size:11px}
+.footer{background:rgba(58,31,11,.75);display:inline-block;padding:4px 14px;border-radius:10px;border:3px solid var(--woodd)}
+.footwrap{text-align:center}
+/* أماكن المحطات */
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.place{position:relative;cursor:pointer;border:5px solid var(--woodd);border-radius:12px;overflow:hidden;aspect-ratio:16/10;box-shadow:0 7px 0 var(--woodd);transition:transform .15s;background:#000}
+.place:hover{transform:translateY(-4px) rotate(-.6deg)}
+.place svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.place .sign{position:absolute;right:8px;left:8px;bottom:8px;--c:#b9783f;font-size:17px;padding:6px 10px;justify-content:flex-start}
+.place .sign .n{font-family:'Press Start 2P',monospace;font-size:11px;background:#ffd23f;color:var(--woodd);border:2px solid var(--woodd);padding:4px 6px;text-shadow:none}
+.place .badge{position:absolute;top:8px;left:8px;background:var(--woodd);color:#ffd23f;border-radius:8px;padding:2px 8px;font-weight:800;font-size:13px;border:2px solid #ffd23f}
+.place.big{grid-column:1/-1;aspect-ratio:auto;height:clamp(180px,30vw,260px)}
+.place.big .sign{font-size:22px;--c:#f2a33a}
+/* الخريطة */
+.world .pipe{display:none}
+.world .post{width:16px;height:90px;margin:0 auto;background:linear-gradient(90deg,#6b3f1d,#a8703d,#6b3f1d);border:3px solid var(--woodd)}
+.world .plank{margin:0 auto -6px;width:220px}
+/* لوحة سين جيم */
+.cat{position:relative;overflow:hidden;background:#000;border:4px solid var(--woodd);height:96px;padding:0;justify-content:flex-end}
+.cat svg.scene{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
+.cat .lbl{position:relative;z-index:1;width:100%;background:rgba(58,31,11,.85);padding:4px 4px;font-size:13px;line-height:1.3}
+.cat .e{position:absolute;top:4px;right:6px;z-index:1;font-size:20px;filter:drop-shadow(1px 1px 0 #000)}
+.tile{font-family:'Press Start 2P',monospace;font-size:clamp(11px,1.4vw,16px)}
+.team b{font-family:'Press Start 2P',monospace;font-size:18px;margin-top:6px}
+.board-panel{background:rgba(58,31,11,.55);border:6px solid var(--woodd);border-radius:14px;padding:14px;box-shadow:0 8px 0 var(--woodd)}
+/* نافذة السؤال */
+.qbox{background:radial-gradient(circle at 20% 10%,#fffaf0,var(--parch) 40%,var(--parch2));border:7px solid var(--wood);box-shadow:inset 0 0 0 3px var(--wood2),0 10px 0 var(--woodd);padding:0}
+.qbanner{position:relative;height:120px;overflow:hidden;border-bottom:5px solid var(--woodd)}
+.qbanner svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.qbanner .qhead{position:absolute;inset:8px 10px auto 10px}
+.qinner{padding:14px 18px 18px}
+.qpts{font-family:'Press Start 2P',monospace;font-size:12px;padding:4px 8px}
+.opt{border:4px solid var(--woodd);box-shadow:0 5px 0 var(--woodd)}
+.opt .k{background:var(--wood)}
+/* الدرس */
+.stage{border:6px solid var(--woodd);background:#000}
+.stage svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.stage .stars,.stage .orbit,.stage .sage{display:none}
+.stage .hero-icon{top:16%;left:8%;transform:none;font-size:clamp(40px,7vw,64px);animation:float2 3s ease-in-out infinite}
+@keyframes float2{50%{transform:translateY(-10px) rotate(6deg)}}
+.stage .ticker{position:absolute;left:0;right:0;bottom:0;height:30px;background:#d0021b;color:#fff;font-weight:800;display:flex;align-items:center;overflow:hidden;border-top:3px solid #000}
+.stage .ticker b{background:#fff;color:#d0021b;padding:0 12px;height:100%;display:flex;align-items:center;z-index:1}
+.stage .ticker span{white-space:nowrap;animation:tick 14s linear infinite;padding-right:100%}
+@keyframes tick{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* نهاية الجولة */
+.gameover{text-align:center;padding:24px 12px}
+.gameover .score{font-family:'Press Start 2P',monospace;color:#fff;font-size:clamp(14px,2.4vw,22px);text-shadow:3px 3px 0 #000;margin:10px 0}
+.gameover .score i{color:#ffd23f;font-style:normal}
+.gameover .hearts{font-size:40px;letter-spacing:6px;filter:drop-shadow(3px 3px 0 #000)}
+.gameover .ask{font-size:clamp(26px,4vw,40px);font-weight:800;color:#fff;-webkit-text-stroke:4px #000;paint-order:stroke fill;margin:14px 0}
+.gameover .yn{display:flex;gap:18px;justify-content:center}
+.yesno{font-size:28px;font-weight:800;cursor:pointer;background:none;border:0;paint-order:stroke fill;-webkit-text-stroke:4px #000}
+.yesno.y{color:#ffe14d}.yesno.n{color:#fff}
+.tabs .plank{flex:1}
+.hero-home{text-align:center;padding-top:10px}
+.lessons .lcard{border:5px solid var(--woodd);box-shadow:0 6px 0 var(--woodd)}
+.stage{height:auto;aspect-ratio:16/9;max-height:64vh;margin-inline:auto}
+.qbanner{height:150px}
+@media(max-width:560px){.planks .plank:nth-child(n){margin-inline:0}.plank{font-size:17px;padding:10px 14px}.title-3d{-webkit-text-stroke:4px var(--woodd)}.qbanner{height:110px}}
