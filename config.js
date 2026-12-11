@@ -5,11 +5,11 @@
 window.APP_CONFIG = {
   appName: 'عالم المايك',
   designer: 'أنس أبو سنينة',
-  adminEmails: ['ضع-بريدك-هنا@example.com'],
+  adminEmails: ['anasabusneineh7@gmail.com'],
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    appId: ''
+    apiKey: 'AIzaSyCtM55H6CemBsk2rKVLxCggkQ12Vw-b-aM',
+    authDomain: 'anas7-bfef8.firebaseapp.com',
+    projectId: 'anas7-bfef8',
+    appId: '1:960402515327:web:29e27370c3a2d492a8e64a'
   }
 };
