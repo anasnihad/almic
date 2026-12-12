@@ -605,6 +605,10 @@ function checkNews(raw, keys) {
 
 
 /* ---------------- الشرح ---------------- */
+/* صوت الراوي المسجل (ElevenLabs: أحمد) */
+let MARKS = null;
+async function loadMarks() { if (MARKS) return MARKS; try { MARKS = await fetch('marks.json?t=' + Date.now(), { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}); } catch (e) { MARKS = {}; } return MARKS; }
+let narr = null; function stopNarr() { if (narr) { try { narr.pause(); } catch (e) {} narr.onended = narr.ontimeupdate = null; narr = null; } }
 function learnList(s, b) {
   b.innerHTML = `<div class="places"><div class="place big" data-go="#/s/${s.id}/lesson/_all"><img alt="" src="${thumb('village')}"><span class="badge">🧙‍♂️ الراوي الحكيم</span><div class="cap"><span class="num">★</span>📜 شرح المادة ككل: ${h(s.overview.title)}</div></div>
   ${s.topics.map((t, i) => placeCard(t, i, `#/s/${s.id}/lesson/${t.id}`, t.lesson.cards.length + ' بطاقات')).join('')}</div>`;
@@ -637,6 +641,28 @@ function lessonScreen(sid, tid) {
   const pb = document.getElementById('play'); let playing = false;
   pb.onclick = () => { if (playing) { stopSpeech(); setPlay(false); return; } setPlay(true); const from = cur; speakQueue(story.slice(from), (k) => show(from + k), () => setPlay(false)); };
   setupVoices(); document.getElementById('rate').oninput = (e) => store.set('amk:rate', +e.target.value);
+  loadMarks().then(M => {
+    const part = M && M[sid] && M[sid][all ? '_all' : tid];
+    if (!part || !document.getElementById('play') || location.hash.indexOf(`/lesson/${tid}`) < 0) return;
+    const mk = part.t, end = part.d + 1, src = part.src + '?v=' + (M.v || 1);
+    document.getElementById('vsel').style.display = 'none';
+    document.getElementById('vnote').innerHTML = '<div class="msg ok">🎙️ الشرح بصوت الراوي «أحمد» مسجلا. اضغط «احك لي الدرس»، أو اضغط أي فقرة ليبدأ منها.</div>';
+    const rate = document.getElementById('rate'); rate.min = '0.75'; rate.max = '1.5'; rate.value = store.get('amk:arate', 1);
+    const at = (t) => { let k = 0; mk.forEach((m, i) => { if (t >= m - .15) k = i; }); return k; };
+    const play = (from) => {
+      stopSpeech(); stopNarr(); narr = new Audio(src); narr.preload = 'auto'; narr.playbackRate = +rate.value;
+      const go = () => { narr.currentTime = mk[from]; narr.play().catch(() => { setPlay(false); toast('تعذر تشغيل الصوت، اضغط مرة أخرى'); }); };
+      narr.addEventListener('loadedmetadata', go, { once: true });
+      narr.ontimeupdate = () => { if (!narr) return; if (narr.currentTime >= end - .05) { stopNarr(); setPlay(false); return; } const k = at(narr.currentTime); if (k !== cur) show(k); };
+      narr.onended = () => { stopNarr(); setPlay(false); };
+      setPlay(true);
+    };
+    rate.oninput = (e) => { store.set('amk:arate', +e.target.value); if (narr) narr.playbackRate = +e.target.value; };
+    pb.onclick = () => { if (playing) { stopNarr(); setPlay(false); return; } play(cur); };
+    document.getElementById('next').onclick = () => { const n = Math.min(story.length - 1, cur + 1); if (playing) play(n); else show(n); };
+    document.getElementById('prev').onclick = () => { const n = Math.max(0, cur - 1); if (playing) play(n); else show(n); };
+    paras.forEach((p, i) => p.onclick = () => { show(i); play(i); });
+  });
 }
 function vizHTML(c) {
   const cols = ['#e63946', '#1e6fd9', '#2bb673', '#c1121f', '#154fa0', '#1d8a55'];
@@ -679,7 +705,7 @@ function stopSpeech() { speakToken++; try { synth && synth.cancel(); } catch (e)
 /* ---------------- الموجه ---------------- */
 function route(force) {
   if (force) { location.hash = force; return; }
-  clearInterval(timerId); document.querySelectorAll('.modal').forEach(m => m.remove()); stopSpeech();
+  clearInterval(timerId); document.querySelectorAll('.modal').forEach(m => m.remove()); stopSpeech(); stopNarr();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (S.user?.isAdmin && parts[0] === 'admin') return adminScreen();
   if (!S.user || !S.content) return authScreen();
