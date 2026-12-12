@@ -640,6 +640,7 @@ function lessonScreen(sid, tid) {
   paras.forEach((p, i) => p.onclick = () => { stopSpeech(); show(i); setPlay(false); });
   const pb = document.getElementById('play'); let playing = false;
   pb.onclick = () => { if (playing) { stopSpeech(); setPlay(false); return; } setPlay(true); const from = cur; speakQueue(story.slice(from), (k) => show(from + k), () => setPlay(false)); };
+  setTimeout(() => { if (!arVoices().length) cw.querySelectorAll('[data-say]').forEach(b => b.style.display = 'none'); }, 1500);
   setupVoices(); document.getElementById('rate').oninput = (e) => store.set('amk:rate', +e.target.value);
   loadMarks().then(M => {
     const part = M && M[sid] && M[sid][all ? '_all' : tid];
